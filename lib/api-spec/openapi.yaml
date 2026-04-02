@@ -1,15 +1,18 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Finance Dashboard API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: transactions
+    description: Transaction operations
+  - name: dashboard
+    description: Dashboard summary operations
 paths:
   /healthz:
     get:
@@ -24,6 +27,193 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /transactions:
+    get:
+      operationId: listTransactions
+      tags: [transactions]
+      summary: List all transactions
+      parameters:
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: type
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [income, expense]
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: sortBy
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [date, amount, category]
+        - name: sortOrder
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [asc, desc]
+        - name: startDate
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: endDate
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of transactions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Transaction"
+    post:
+      operationId: createTransaction
+      tags: [transactions]
+      summary: Create a new transaction
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTransactionBody"
+      responses:
+        "201":
+          description: Created transaction
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+
+  /transactions/{id}:
+    get:
+      operationId: getTransaction
+      tags: [transactions]
+      summary: Get a transaction by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Transaction detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+        "404":
+          description: Not found
+    put:
+      operationId: updateTransaction
+      tags: [transactions]
+      summary: Update a transaction
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateTransactionBody"
+      responses:
+        "200":
+          description: Updated transaction
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteTransaction
+      tags: [transactions]
+      summary: Delete a transaction
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Get dashboard summary
+      responses:
+        "200":
+          description: Dashboard summary with totals
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /dashboard/balance-trend:
+    get:
+      operationId: getBalanceTrend
+      tags: [dashboard]
+      summary: Get monthly balance trend (last 6 months)
+      responses:
+        "200":
+          description: Monthly balance trend
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MonthlyTrend"
+
+  /dashboard/category-breakdown:
+    get:
+      operationId: getCategoryBreakdown
+      tags: [dashboard]
+      summary: Get spending breakdown by category
+      responses:
+        "200":
+          description: Spending by category
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CategoryBreakdown"
+
+  /dashboard/insights:
+    get:
+      operationId: getInsights
+      tags: [dashboard]
+      summary: Get financial insights
+      responses:
+        "200":
+          description: Financial insights
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Insights"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +224,161 @@ components:
       required:
         - status
 
+    Transaction:
+      type: object
+      properties:
+        id:
+          type: integer
+        date:
+          type: string
+          format: date
+        description:
+          type: string
+        amount:
+          type: number
+        category:
+          type: string
+        type:
+          type: string
+          enum: [income, expense]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - date
+        - description
+        - amount
+        - category
+        - type
+        - createdAt
+        - updatedAt
+
+    CreateTransactionBody:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        description:
+          type: string
+        amount:
+          type: number
+        category:
+          type: string
+        type:
+          type: string
+          enum: [income, expense]
+      required:
+        - date
+        - description
+        - amount
+        - category
+        - type
+
+    UpdateTransactionBody:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        description:
+          type: string
+        amount:
+          type: number
+        category:
+          type: string
+        type:
+          type: string
+          enum: [income, expense]
+
+    DashboardSummary:
+      type: object
+      properties:
+        totalBalance:
+          type: number
+        totalIncome:
+          type: number
+        totalExpenses:
+          type: number
+        transactionCount:
+          type: integer
+        thisMonthIncome:
+          type: number
+        thisMonthExpenses:
+          type: number
+        lastMonthIncome:
+          type: number
+        lastMonthExpenses:
+          type: number
+      required:
+        - totalBalance
+        - totalIncome
+        - totalExpenses
+        - transactionCount
+        - thisMonthIncome
+        - thisMonthExpenses
+        - lastMonthIncome
+        - lastMonthExpenses
+
+    MonthlyTrend:
+      type: object
+      properties:
+        month:
+          type: string
+        income:
+          type: number
+        expenses:
+          type: number
+        balance:
+          type: number
+      required:
+        - month
+        - income
+        - expenses
+        - balance
+
+    CategoryBreakdown:
+      type: object
+      properties:
+        category:
+          type: string
+        total:
+          type: number
+        count:
+          type: integer
+        percentage:
+          type: number
+      required:
+        - category
+        - total
+        - count
+        - percentage
+
+    Insights:
+      type: object
+      properties:
+        topSpendingCategory:
+          type: string
+        topSpendingAmount:
+          type: number
+        monthOverMonthExpenseChange:
+          type: number
+        monthOverMonthIncomeChange:
+          type: number
+        averageTransactionAmount:
+          type: number
+        biggestExpense:
+          $ref: "#/components/schemas/Transaction"
+        savingsRate:
+          type: number
+      required:
+        - topSpendingCategory
+        - topSpendingAmount
+        - monthOverMonthExpenseChange
+        - monthOverMonthIncomeChange
+        - averageTransactionAmount
+        - savingsRate
