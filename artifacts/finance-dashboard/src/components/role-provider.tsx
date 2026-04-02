@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState } from "react";
+import React, { createContext, useContext, useState, useEffect } from "react";
 
 type Role = "Viewer" | "Admin";
 
@@ -9,8 +9,23 @@ interface RoleContextType {
 
 const RoleContext = createContext<RoleContextType | undefined>(undefined);
 
+const ROLE_STORAGE_KEY = "fintrack-role";
+
 export function RoleProvider({ children }: { children: React.ReactNode }) {
-  const [role, setRole] = useState<Role>("Viewer");
+  const [role, setRoleState] = useState<Role>(() => {
+    try {
+      const stored = localStorage.getItem(ROLE_STORAGE_KEY);
+      if (stored === "Admin" || stored === "Viewer") return stored;
+    } catch {}
+    return "Viewer";
+  });
+
+  const setRole = (newRole: Role) => {
+    setRoleState(newRole);
+    try {
+      localStorage.setItem(ROLE_STORAGE_KEY, newRole);
+    } catch {}
+  };
 
   return (
     <RoleContext.Provider value={{ role, setRole }}>

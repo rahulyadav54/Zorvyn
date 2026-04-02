@@ -4,6 +4,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/theme-provider";
 import { RoleProvider } from "@/components/role-provider";
+import { FiltersProvider } from "@/components/filters-provider";
 import NotFound from "@/pages/not-found";
 
 import Layout from "@/components/layout";
@@ -30,14 +31,16 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider defaultTheme="system" storageKey="fintrack-theme">
         <RoleProvider>
-          <TooltipProvider>
-            <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-              <Layout>
-                <Router />
-              </Layout>
-            </WouterRouter>
-            <Toaster />
-          </TooltipProvider>
+          <FiltersProvider>
+            <TooltipProvider>
+              <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+                <Layout>
+                  <Router />
+                </Layout>
+              </WouterRouter>
+              <Toaster />
+            </TooltipProvider>
+          </FiltersProvider>
         </RoleProvider>
       </ThemeProvider>
     </QueryClientProvider>

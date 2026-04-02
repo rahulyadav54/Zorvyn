@@ -11,6 +11,7 @@ import {
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRole } from "@/components/role-provider";
+import { useFilters } from "@/components/filters-provider";
 
 import {
   Table,
@@ -40,7 +41,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Search, Plus, Trash2, Edit2, ArrowDownRight, ArrowUpRight, ArrowDown, ArrowUp } from "lucide-react";
+import { Search, Plus, Trash2, Edit2, ArrowDownRight, ArrowUpRight, ArrowDown, ArrowUp, X } from "lucide-react";
 import { TransactionFormDialog } from "@/components/transactions/transaction-form-dialog";
 
 function formatCurrency(amount: number) {
@@ -54,14 +55,13 @@ function formatCurrency(amount: number) {
 export default function TransactionsPage() {
   const { role } = useRole();
   const queryClient = useQueryClient();
-  const [search, setSearch] = useState("");
-  const [type, setType] = useState<"all" | "income" | "expense">("all");
-  const [sortBy, setSortBy] = useState<"date" | "amount" | "category">("date");
-  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
 
+  // Filters from global context — persisted across navigation and page reloads
+  const { search, type, sortBy, sortOrder, setSearch, setType, toggleSort, resetFilters } = useFilters();
+
+  // Local UI state only (dialog/modal state, not persisted)
   const [transactionToEdit, setTransactionToEdit] = useState<any>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
-
   const [transactionToDelete, setTransactionToDelete] = useState<number | null>(null);
 
   const { data: transactions, isLoading } = useListTransactions({
@@ -83,15 +83,6 @@ export default function TransactionsPage() {
       }
     }
   });
-
-  const toggleSort = (field: "date" | "amount" | "category") => {
-    if (sortBy === field) {
-      setSortOrder(sortOrder === "asc" ? "desc" : "asc");
-    } else {
-      setSortBy(field);
-      setSortOrder("desc");
-    }
-  };
 
   const handleEdit = (tx: any) => {
     setTransactionToEdit(tx);
@@ -140,6 +131,17 @@ export default function TransactionsPage() {
             </SelectContent>
           </Select>
         </div>
+        {(search || type !== "all") && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={resetFilters}
+            className="gap-1.5 text-muted-foreground hover:text-foreground whitespace-nowrap"
+          >
+            <X className="h-3.5 w-3.5" />
+            Clear filters
+          </Button>
+        )}
       </div>
 
       <div className="rounded-xl border bg-card overflow-hidden shadow-sm">
